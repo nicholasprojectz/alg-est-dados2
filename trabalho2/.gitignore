@@ -1,0 +1,6 @@
+*.exe
+trabalho
+testes_exec
+*.tmp
+*.bak
+.DS_Store

@@ -1,0 +1,9 @@
+Arvore B: pagina=4096; grau minimo=85; maximo=169 chaves/170 filhos; nodo=4072 bytes.
+66001 chaves; 786 nodos; 3 niveis; 3200592 bytes; criacao 4.250175 ms.
+Hash por id_usuario: 1000000 entradas; 131071 baldes; 95718 ocupados; maior cadeia=529.
+Memoria hash: 12524284 bytes; criacao 51.909571 ms.
+Registro inserido com sucesso.
+Registro removido.
+Registro inserido com sucesso.
+Registro removido.
+Experimentos concluidos. CSVs gerados; verificacoes OK. Controle: 12561926799020333504

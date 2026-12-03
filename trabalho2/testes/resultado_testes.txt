@@ -1,0 +1,12 @@
+OK: B com 100000 insercoes aleatorias, ordem reversa, divisao interna e duplicidade.
+OK: todos os 66001 produtos e 1000000 acessos conferidos contra seus enderecos.
+OK: RLE para todos os bytes, corridas longas, vazio, checksum e cabecalho truncado.
+Registro removido.
+Registro nao encontrado.
+OK: colisoes distintas, usuarios repetidos, remocao com deslocamento e arquivos invalidos/vazios.
+Registro inserido com sucesso.
+Registro removido.
+Registro inserido com sucesso.
+Registro removido.
+OK: inclusao/remocao nas copias e restauracao identica aos originais.
+TODOS OS TESTES PASSARAM.
