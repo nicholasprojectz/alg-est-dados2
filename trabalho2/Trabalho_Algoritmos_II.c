@@ -724,6 +724,49 @@ int atualizarTudo(int acesso,Indice *parcial,ArvoreB *a,TabelaHash *h) {
     printf("Indice em memoria recriado em %.6f ms.\n",acesso?h->criacaoMs:a->criacaoMs);
     return 1;
 }
+/* Uma busca isolada leva menos que a precisao do relogio; mostra-se a media de varias. */
+#define REPETICOES_BUSCA 1000
+#define REPETICOES_EXAUSTIVA 5
+enum { BUSCA_PARCIAL, BUSCA_ARVORE, BUSCA_HASH };
+
+static int executarBusca(int metodo, FILE *f, int chave, const Indice *parcial,
+                         const ArvoreB *a, const TabelaHash *h, ResultadoConsulta *r) {
+    if(metodo==BUSCA_PARCIAL) return consultarParcial(f,parcial,chave,r);
+    if(metodo==BUSCA_ARVORE) return consultarB(f,a,chave,r,0);
+    return consultarHash(f,h,chave,r,0);
+}
+/* Opcoes 8, 14 e 15: mostra o resultado e o tempo medio da busca. */
+void buscarComTempo(int metodo,const Indice *parcial,const ArvoreB *a,const TabelaHash *h) {
+    const char *nome=metodo==BUSCA_HASH?ARQ_ACESSOS:ARQ_PRODUTOS;
+    unsigned char r[TAM_PRODUTO]; ResultadoConsulta resultado; int chave,posicao,ok=1;
+    double inicio,ms; FILE *f;
+    if(!lerInteiro(metodo==BUSCA_HASH?"ID do usuario: ":"ID do produto: ",&chave)) return;
+    f=fopen(nome,"rb");
+    if(!f) { puts("Falha ao abrir arquivo."); return; }
+    if(metodo==BUSCA_PARCIAL) {
+        if(buscaPorIndice(ARQ_PRODUTOS,parcial,TAM_PRODUTO,chave,&posicao) &&
+           lerRegistro(f,TAM_PRODUTO,posicao,r)) mostrarProduto(r,posicao);
+        else puts("Produto nao encontrado.");
+    } else if(metodo==BUSCA_ARVORE) {
+        ok=consultarB(f,a,chave,&resultado,1);
+        if(ok && !resultado.quantidade) puts("Produto nao encontrado.");
+    } else {
+        ok=consultarHash(f,h,chave,&resultado,1);
+        if(ok) printf("Total: %d acessos. Exibicao limitada aos primeiros 20 encontrados.\n",resultado.quantidade);
+    }
+    inicio=agoraMs();
+    for(int i=0;ok && i<REPETICOES_BUSCA;i++) ok=executarBusca(metodo,f,chave,parcial,a,h,&resultado);
+    ms=(agoraMs()-inicio)/REPETICOES_BUSCA;
+    if(ok) printf("Tempo da busca: %.6f ms (media de %d repeticoes).\n",ms,REPETICOES_BUSCA);
+    if(ok && metodo==BUSCA_HASH) {
+        inicio=agoraMs();
+        for(int i=0;ok && i<REPETICOES_EXAUSTIVA;i++) ok=consultarExaustiva(f,chave,&resultado);
+        ms=(agoraMs()-inicio)/REPETICOES_EXAUSTIVA;
+        if(ok) printf("Mesma busca sem indice (exaustiva): %.6f ms (media de %d repeticoes).\n",ms,REPETICOES_EXAUSTIVA);
+    }
+    if(!ok) puts("Erro de leitura.");
+    fclose(f);
+}
 void mostrarMenu(void) {
     puts("\n===== TRABALHO II - INDICES EM MEMORIA =====");
     puts("1. Mostrar primeiros acessos       2. Mostrar todos os acessos");
@@ -744,7 +787,7 @@ void mostrarMenu(void) {
 int main(int argc,char **argv) {
     int opcao=0,chave,ok=1,status=0;
     Indice indiceAcessos={0},indiceProdutos={0}; ArvoreB arvore={0}; TabelaHash hash={0};
-    FILE *f; ResultadoConsulta resultado;
+    FILE *f;
     if(argc>2 || (argc==2 && strcmp(argv[1],"--experimentos"))) {
         puts("Uso: trabalho [--experimentos]"); return 1;
     }
@@ -775,7 +818,7 @@ int main(int argc,char **argv) {
             case 5: menuBusca(1,0,&indiceAcessos); break;
             case 6: menuBusca(0,0,&indiceProdutos); break;
             case 7: menuBusca(1,1,&indiceAcessos); break;
-            case 8: menuBusca(0,1,&indiceProdutos); break;
+            case 8: buscarComTempo(BUSCA_PARCIAL,&indiceProdutos,&arvore,&hash); break;
             case 9: if(menuInserir(1)) ok=atualizarTudo(1,&indiceAcessos,&arvore,&hash); break;
             case 10: if(menuInserir(0)) ok=atualizarTudo(0,&indiceProdutos,&arvore,&hash); break;
             case 11:
@@ -788,20 +831,8 @@ int main(int argc,char **argv) {
                 break;
             case 13:
                 ok=atualizarTudo(0,&indiceProdutos,&arvore,&hash) && atualizarTudo(1,&indiceAcessos,&arvore,&hash); break;
-            case 14:
-                if(!lerInteiro("ID do produto: ",&chave)) break;
-                f=fopen(ARQ_PRODUTOS,"rb");
-                if(!f) { puts("Falha ao abrir arquivo."); break; }
-                if(!consultarB(f,&arvore,chave,&resultado,1)) puts("Erro de leitura.");
-                else if(!resultado.quantidade) puts("Produto nao encontrado.");
-                fclose(f); break;
-            case 15:
-                if(!lerInteiro("ID do usuario: ",&chave)) break;
-                f=fopen(ARQ_ACESSOS,"rb");
-                if(!f) { puts("Falha ao abrir arquivo."); break; }
-                if(!consultarHash(f,&hash,chave,&resultado,1)) puts("Erro de leitura.");
-                else printf("Total: %d acessos. Exibicao limitada aos primeiros 20 encontrados.\n",resultado.quantidade);
-                fclose(f); break;
+            case 14: buscarComTempo(BUSCA_ARVORE,&indiceProdutos,&arvore,&hash); break;
+            case 15: buscarComTempo(BUSCA_HASH,&indiceProdutos,&arvore,&hash); break;
             case 16: executarExperimentos(&indiceProdutos,&arvore,&hash); break;
             case 17:
                 puts(compactarRLE(ARQ_PRODUTOS,"produtos.rle")?"produtos.rle atualizado.":"Erro ao compactar."); break;
