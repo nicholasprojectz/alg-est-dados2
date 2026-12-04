@@ -727,26 +727,52 @@ int atualizarTudo(int acesso,Indice *parcial,ArvoreB *a,TabelaHash *h) {
 /* Uma busca isolada leva menos que a precisao do relogio; mostra-se a media de varias. */
 #define REPETICOES_BUSCA 1000
 #define REPETICOES_EXAUSTIVA 5
-enum { BUSCA_PARCIAL, BUSCA_ARVORE, BUSCA_HASH };
+enum { BUSCA_BINARIA, BUSCA_PARCIAL, BUSCA_ARVORE, BUSCA_HASH };
 
-static int executarBusca(int metodo, FILE *f, int chave, const Indice *parcial,
-                         const ArvoreB *a, const TabelaHash *h, ResultadoConsulta *r) {
-    if(metodo==BUSCA_PARCIAL) return consultarParcial(f,parcial,chave,r);
+/* Mesma logica de buscaDireta e buscaPorIndice, mas com o arquivo ja aberto,
+   para medir so a busca, como nas consultas pela arvore e pelo hash. */
+static int consultarOrdenado(FILE *f,int tam,int total,const Indice *idx,int chave,ResultadoConsulta *v) {
+    unsigned char r[TAM_PRODUTO]; int lo=0,hi=total-1,bloco=-1;
+    *v=(ResultadoConsulta){0,0};
+    if(idx) {
+        int a=0,b=idx->quantidade-1;
+        while(a<=b) { int m=a+(b-a)/2;
+            if(idx->itens[m].chave<=chave) { bloco=m; a=m+1; } else b=m-1;
+        }
+        if(bloco<0) return 1;
+        lo=idx->itens[bloco].registro;
+        hi=bloco+1<idx->quantidade?idx->itens[bloco+1].registro-1:total-1;
+    }
+    while(lo<=hi) { int m=lo+(hi-lo)/2;
+        if(!lerRegistro(f,tam,m,r)) return 0;
+        int atual=lerChave(r);
+        if(atual==chave) { acumularRegistro(v,r,tam); return 1; }
+        if(atual<chave) lo=m+1; else hi=m-1;
+    }
+    return 1;
+}
+static int executarBusca(int metodo,FILE *f,int tam,int total,int chave,const Indice *parcial,
+                         const ArvoreB *a,const TabelaHash *h,ResultadoConsulta *r) {
+    if(metodo==BUSCA_BINARIA) return consultarOrdenado(f,tam,total,NULL,chave,r);
+    if(metodo==BUSCA_PARCIAL) return consultarOrdenado(f,tam,total,parcial,chave,r);
     if(metodo==BUSCA_ARVORE) return consultarB(f,a,chave,r,0);
     return consultarHash(f,h,chave,r,0);
 }
-/* Opcoes 8, 14 e 15: mostra o resultado e o tempo medio da busca. */
-void buscarComTempo(int metodo,const Indice *parcial,const ArvoreB *a,const TabelaHash *h) {
-    const char *nome=metodo==BUSCA_HASH?ARQ_ACESSOS:ARQ_PRODUTOS;
-    unsigned char r[TAM_PRODUTO]; ResultadoConsulta resultado; int chave,posicao,ok=1;
+/* Opcoes 5 a 8, 14 e 15: mostra o resultado e o tempo medio da busca. */
+void buscarComTempo(int metodo,int ehAcesso,const Indice *parcial,const ArvoreB *a,const TabelaHash *h) {
+    const char *nome=ehAcesso?ARQ_ACESSOS:ARQ_PRODUTOS;
+    int tam=ehAcesso?TAM_ACESSO:TAM_PRODUTO;
+    unsigned char r[TAM_PRODUTO]; ResultadoConsulta resultado; int chave,posicao,total,ok=1,achou;
     double inicio,ms; FILE *f;
-    if(!lerInteiro(metodo==BUSCA_HASH?"ID do usuario: ":"ID do produto: ",&chave)) return;
+    if(!lerInteiro(metodo==BUSCA_HASH?"ID do usuario: ":ehAcesso?"ID do acesso: ":"ID do produto: ",&chave)) return;
     f=fopen(nome,"rb");
     if(!f) { puts("Falha ao abrir arquivo."); return; }
-    if(metodo==BUSCA_PARCIAL) {
-        if(buscaPorIndice(ARQ_PRODUTOS,parcial,TAM_PRODUTO,chave,&posicao) &&
-           lerRegistro(f,TAM_PRODUTO,posicao,r)) mostrarProduto(r,posicao);
-        else puts("Produto nao encontrado.");
+    total=contarRegistros(f,tam);
+    if(metodo==BUSCA_BINARIA || metodo==BUSCA_PARCIAL) {
+        achou=metodo==BUSCA_BINARIA?buscaDireta(nome,tam,chave,&posicao)
+                                   :buscaPorIndice(nome,parcial,tam,chave,&posicao);
+        if(achou && lerRegistro(f,tam,posicao,r)) { if(ehAcesso) mostrarAcesso(r,posicao); else mostrarProduto(r,posicao); }
+        else puts("Registro nao encontrado.");
     } else if(metodo==BUSCA_ARVORE) {
         ok=consultarB(f,a,chave,&resultado,1);
         if(ok && !resultado.quantidade) puts("Produto nao encontrado.");
@@ -755,7 +781,7 @@ void buscarComTempo(int metodo,const Indice *parcial,const ArvoreB *a,const Tabe
         if(ok) printf("Total: %d acessos. Exibicao limitada aos primeiros 20 encontrados.\n",resultado.quantidade);
     }
     inicio=agoraMs();
-    for(int i=0;ok && i<REPETICOES_BUSCA;i++) ok=executarBusca(metodo,f,chave,parcial,a,h,&resultado);
+    for(int i=0;ok && i<REPETICOES_BUSCA;i++) ok=executarBusca(metodo,f,tam,total,chave,parcial,a,h,&resultado);
     ms=(agoraMs()-inicio)/REPETICOES_BUSCA;
     if(ok) printf("Tempo da busca: %.6f ms (media de %d repeticoes).\n",ms,REPETICOES_BUSCA);
     if(ok && metodo==BUSCA_HASH) {
@@ -815,10 +841,10 @@ int main(int argc,char **argv) {
             case 2: mostrarArquivo(ARQ_ACESSOS,TAM_ACESSO,1,1); break;
             case 3: mostrarArquivo(ARQ_PRODUTOS,TAM_PRODUTO,0,0); break;
             case 4: mostrarArquivo(ARQ_PRODUTOS,TAM_PRODUTO,0,1); break;
-            case 5: menuBusca(1,0,&indiceAcessos); break;
-            case 6: menuBusca(0,0,&indiceProdutos); break;
-            case 7: menuBusca(1,1,&indiceAcessos); break;
-            case 8: buscarComTempo(BUSCA_PARCIAL,&indiceProdutos,&arvore,&hash); break;
+            case 5: buscarComTempo(BUSCA_BINARIA,1,&indiceAcessos,&arvore,&hash); break;
+            case 6: buscarComTempo(BUSCA_BINARIA,0,&indiceProdutos,&arvore,&hash); break;
+            case 7: buscarComTempo(BUSCA_PARCIAL,1,&indiceAcessos,&arvore,&hash); break;
+            case 8: buscarComTempo(BUSCA_PARCIAL,0,&indiceProdutos,&arvore,&hash); break;
             case 9: if(menuInserir(1)) ok=atualizarTudo(1,&indiceAcessos,&arvore,&hash); break;
             case 10: if(menuInserir(0)) ok=atualizarTudo(0,&indiceProdutos,&arvore,&hash); break;
             case 11:
@@ -831,8 +857,8 @@ int main(int argc,char **argv) {
                 break;
             case 13:
                 ok=atualizarTudo(0,&indiceProdutos,&arvore,&hash) && atualizarTudo(1,&indiceAcessos,&arvore,&hash); break;
-            case 14: buscarComTempo(BUSCA_ARVORE,&indiceProdutos,&arvore,&hash); break;
-            case 15: buscarComTempo(BUSCA_HASH,&indiceProdutos,&arvore,&hash); break;
+            case 14: buscarComTempo(BUSCA_ARVORE,0,&indiceProdutos,&arvore,&hash); break;
+            case 15: buscarComTempo(BUSCA_HASH,1,&indiceAcessos,&arvore,&hash); break;
             case 16: executarExperimentos(&indiceProdutos,&arvore,&hash); break;
             case 17:
                 puts(compactarRLE(ARQ_PRODUTOS,"produtos.rle")?"produtos.rle atualizado.":"Erro ao compactar."); break;
