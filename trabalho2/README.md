@@ -26,26 +26,6 @@ gcc -std=c11 -O2 -Wall -Wextra -Wpedantic Trabalho_Algoritmos_II.c -o trabalho
 
 A compilação e os testes foram executados em Linux x86-64 com GCC 14.2.0. O código contempla o relógio do Windows, mas a execução nesse sistema não foi validada neste ambiente. Os arquivos binários fornecidos usam little-endian e inteiros de 4 bytes; são compatíveis com PCs Windows/Linux e Macs atuais. Os IDs usados pelo programa estão entre 0 e INT_MAX. Os arquivos desta base têm menos de 2 GB; arquivos maiores não fazem parte do escopo validado.
 
-## Demonstrar para a professora
-
-Ao iniciar, o programa cria os índices em memória e mostra seus tamanhos e tempos. Use as opções:
-
-| Opção | Operação | Exemplo |
-|---|---|---|
-| 8 | Busca pelo índice parcial de produtos | Produto 1000978 |
-| 14 | Mesma busca pela árvore B | Produto 1000978 |
-| 15 | Todos os acessos de um usuário pelo hash | Usuário 520088904: 18 acessos na base original |
-| 9 / 10 | Incluir acesso / produto e recriar o índice correspondente | Produto 0 ainda não existe na base original |
-| 11 / 12 | Remover acesso / produto e recriar o índice correspondente | Remover o registro incluído no teste |
-| 16 | Executar comparações, alterações em cópias e compressão | Gera quatro arquivos CSV |
-| 17 | Atualizar produtos.rle a partir de produtos.dat | Compactação sem perdas |
-| 18 | Recuperar produtos_restaurados.dat e comparar com produtos.dat | Não substitui produtos.dat |
-| 19 | Mostrar características dos índices | Grau, nós, memória e cadeias |
-
-As opções de consulta por usuário leem todos os resultados, mas exibem no máximo 20 para não inundar a tela. Os acessos aparecem em ordem inversa de registro, conforme o encadeamento do hash.
-
-As alterações pelo menu modificam os dados da pasta extraída. O modo de experimentos faz inclusão e remoção em cópias de teste e as elimina ao terminar. Depois de alterações manuais, a opção 17 atualiza a cópia compactada; ela não é atualizada automaticamente a cada inclusão ou remoção.
-
 ## Reproduzir os tempos
 
 ```sh
