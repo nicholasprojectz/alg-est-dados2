@@ -1,6 +1,8 @@
 *.exe
 trabalho
-testes_exec
 *.tmp
 *.bak
 .DS_Store
+*.idx
+tempos_*.csv
+produtos_restaurados.dat

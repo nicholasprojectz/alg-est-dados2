@@ -1,5 +1,0 @@
-indice,operacao,registros_depois,dados_ms,recriacao_memoria_ms,recriacao_parcial_ms,validacao
-arvore_b,inclusao,66002,12.360018,4.584928,0.441205,OK
-arvore_b,remocao,66001,16.610660,3.984768,0.450468,OK
-hash,inclusao,1000001,0.022793,69.068817,8.456285,OK
-hash,remocao,1000000,141.066829,54.649426,6.558966,OK

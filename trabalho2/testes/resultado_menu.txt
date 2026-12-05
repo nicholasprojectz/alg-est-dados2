@@ -1,4 +1,0 @@
-OK: menu, buscas, inclusao e remocao em ambos os arquivos.
-OK: originais restaurados byte a byte apos as operacoes.
-OK: compactacao e descompactacao pelo menu.
-OK: inicio sem produtos.dat recupera produtos.rle automaticamente.

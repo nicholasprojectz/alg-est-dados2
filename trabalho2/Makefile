@@ -7,11 +7,7 @@ trabalho: Trabalho_Algoritmos_II.c indices_memoria.h compressao_rle.h experiment
 experimentos: trabalho
 	./trabalho --experimentos
 
-testar:
-	$(CC) $(CFLAGS) testes/testes.c -o testes_exec
-	./testes_exec
-
 clean:
-	rm -f trabalho trabalho.exe testes_exec testes_exec.exe
+	rm -f trabalho trabalho.exe
 
-.PHONY: experimentos testar clean
+.PHONY: experimentos clean
