@@ -68,8 +68,7 @@ A execução registrada usou AddressSanitizer e UndefinedBehaviorSanitizer. A de
 | experimentos.h | Medições e geração dos CSVs |
 | testes/testes.c | Testes automatizados |
 | separa_dataset.c | Gerador original do Trabalho I, mantido sem alteração |
-| Relatorio_Trabalho_II.pdf / .md | Relatório com resultados, método e declaração de IA |
-| Declaracao_Uso_IA.md | Declaração de uso de IA separada |
+| Entrega_Trabalho_II_Resumida.pdf | Relatório com descrição dos índices, tempos medidos e declaração de IA |
 
 Os módulos `.h` contêm funções estáticas e são incluídos pelo arquivo principal: basta compilar `Trabalho_Algoritmos_II.c`, sem juntar vários `.c` na mesma chamada. `separa_dataset.c` é um programa separado e não é necessário para usar os arquivos já incluídos.
 
